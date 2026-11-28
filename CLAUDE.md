@@ -97,9 +97,41 @@ credentials are hardcoded (the final stage does not carry the build `MSSQL_*` en
 CLAUDE.md for the full description.)* Releases are **tag-driven**: a single `master` branch, and pushing a
 semver tag `vN.0.x` publishes SQL Server N. The version (year) is read from the tag — the "Determine SQL
 Server version" step derives it (`v2022.0.0` → `2022`), passes it as `MSSQL_VERSION`/`MSSQL_YEAR` build
-args, and the `Dockerfile` builds the matching base. Images push to **both Docker Hub and GHCR**, are
-**cosign-signed**, and **`latest`** is emitted only when the tag's year equals `LATEST_VERSION` in the
-workflow (currently `2022`), so tag-push order is irrelevant.
+args, and the `Dockerfile` builds the matching base. Images push to **both Docker Hub and GHCR** and are
+**cosign-signed**.
+
+### The publish gate (`IS_RELEASE`)
+
+There is **one release predicate, `IS_RELEASE`**: true only for a *push* of a `v*.*.*` tag
+(`github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')`). Every publishing step (registry
+logins, image push, `latest`, cosign install + signing, attestations, SBOM, verification, README sync) is
+gated on `env.IS_RELEASE == 'true'`. Branch pushes, PRs, and manual `workflow_dispatch` runs are
+build-only smoke tests, **including a manual run against a tag ref**, which would otherwise let a
+`mssql_version` input publish a different SQL Server under the tag's name. On a release the year always
+comes from the tag and the input is ignored; on a build-only run it is the `mssql_version` input if given,
+else the tag's year (if run against one), else `LATEST_VERSION`.
+
+### The `latest` tag
+
+`latest` must always point at the newest year. The workflow never auto-assigns it (`flavor:
+latest=false`); it emits `latest` **only when a release's year equals `LATEST_VERSION` as currently set on
+the default branch** (currently `2022`). The version step fetches it from `master` at run time (`gh api
+…/contents/.github/workflows/docker-publish.yml?ref=<default branch>`), sets an `is_latest` output that
+the metadata step keys on, and fails the release if the value can't be read. The tagged commit's own
+`LATEST_VERSION` still decides what branch pushes and PRs build.
+
+It deliberately does not trust the tagged commit's own copy of `LATEST_VERSION`, which goes stale as soon
+as a newer year is released. So for any release whose tagged commit includes this workflow, **tag-push
+order and re-runs are irrelevant**: `latest` follows `master`, and republishing an older year can't steal
+it. Corollary: when releasing a new newest year, the `LATEST_VERSION` bump must be **on `master` before**
+the new tag is pushed, or that release won't get `latest`.
+
+The protection lives in the workflow file, and a tag push or re-run always executes the workflow *as of
+the tagged commit*. So **release tags must point at a commit that includes this workflow** (normally
+`master` HEAD). A new tag on an older commit runs that commit's old workflow, which takes `latest` from
+its own `LATEST_VERSION` (and lets a manual run on that tag publish), and is not protected. To republish
+an old year, tag from `master`, never from the old release's commit. Release runs from before this change
+are the same case: re-running one executes the old workflow.
 
 ### Versions & architecture
 
@@ -113,13 +145,15 @@ workflow (currently `2022`), so tag-push order is irrelevant.
 ### Recipe: release / republish a version
 
 ```bash
-git switch master && git pull
+git switch master && git pull                 # always tag master HEAD (see "The `latest` tag")
 git tag -l 'v2022.*'                          # find the next unused patch
 git tag v2022.0.0 && git push origin v2022.0.0   # builds & publishes `2022` (+ `latest`, since 2022 == LATEST_VERSION)
 git tag v2019.0.3 && git push origin v2019.0.3   # builds & publishes `2019` (`latest` untouched)
 ```
 
 Push tags **one at a time** (pushing several in one `git push` suppresses the per-tag workflow events).
+To preview a build **without** publishing, run the workflow manually (Actions ▸ Docker ▸ Run workflow ▸
+`mssql_version = 2019`); a manual run never publishes, whatever ref it is run against.
 After releasing: pull the image, confirm the schema (16 tables + 7 views, `film_text` = 1000,
 `CONTAINS('astronaut')` = 78), and update the README "Available versions" table + Changelog.
 
