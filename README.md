@@ -93,25 +93,22 @@ Each SQL Server version is published as its own image tag. `latest` tracks the n
 |-----------:|------------------|--------------|--------------------------------------|----------------------------------------------|
 |       2022 | `v2022.0.4`      | `amd64`      | [`sakiladb/sqlserver:2022`](https://hub.docker.com/r/sakiladb/sqlserver), [`:latest`](https://hub.docker.com/r/sakiladb/sqlserver) | [`ghcr.io/sakiladb/sqlserver:2022`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver), [`:latest`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver) |
 |       2019 | `v2019.0.6`      | `amd64`      | [`sakiladb/sqlserver:2019`](https://hub.docker.com/r/sakiladb/sqlserver)            | [`ghcr.io/sakiladb/sqlserver:2019`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver)            |
-|       2017 | not yet released | `amd64`      | `sakiladb/sqlserver:2017` (currently the old, off-contract image: see below) | not published yet |
+|       2017 | `v2017.1.0`      | `amd64`      | [`sakiladb/sqlserver:2017`](https://hub.docker.com/r/sakiladb/sqlserver)            | [`ghcr.io/sakiladb/sqlserver:2017`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver)            |
 
 **sakiladb Release** is the git tag the current image was built from (see
 [releases](https://github.com/sakiladb/sqlserver/releases)). Its version is `v{YEAR}.{MINOR}.{PATCH}`:
 the **year** tracks the SQL Server version, while **minor**/**patch** track sakiladb's own revisions.
 
-SQL Server base images are **amd64-only**, so these images are `amd64`-only. Every released version is published to
+SQL Server base images are **amd64-only**, so these images are `amd64`-only. Every version is published to
 both [Docker Hub](https://hub.docker.com/r/sakiladb/sqlserver) and
 [GitHub Container Registry](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver), and signed
 with [cosign](https://github.com/sigstore/cosign). Each image also carries
 [SLSA build provenance](https://slsa.dev/) and an SPDX [SBOM](https://spdx.dev/) attestation
 (verify with `gh attestation verify`).
 
-> **SQL Server 2017** (`:2017`) builds again to the family schema (16 tables + 7 views, with working
-> full-text search), but **has not been republished yet**: that happens with the next `v2017.*` release.
-> Until then, the `sakiladb/sqlserver:2017` image on Docker Hub (Docker Hub only: it is not on GHCR) is
-> still the old one, which **does not meet the family schema**: it has the 16 tables but only 5 of the 7
-> views (no `actor_info` or `nicer_but_slower_film_list`), and `film_text` is empty. Use `2019` or `2022`
-> for now.
+> **SQL Server 2017** (`:2017`) was republished on 2026-11-28 (`v2017.1.0`) and now meets the family
+> schema like `2019` and `2022`. Before that, `sakiladb/sqlserver:2017` (Docker Hub only) was an older
+> image with only 5 of the 7 views and an empty `film_text`: if you pulled `:2017` earlier, pull it again.
 
 ## Releasing a new version
 
@@ -123,11 +120,13 @@ Server version — the version is derived from the tag, so there are no per-vers
 
 ### 2026-11-28
 
-- **SQL Server 2017 builds again**, to the same schema as `2019` / `2022` (16 tables + 7 views,
-  `film_text` populated, `CONTAINS('astronaut')` = 78) and running, like them, as the non-root `mssql`
-  user. Its June retirement was a mistake: the full-text-search package installs fine on its Ubuntu
-  18.04 base. Not yet republished: `sakiladb/sqlserver:2017` remains the old image until the next
-  `v2017.*` release. `2019` and `2022` are unchanged.
+- **SQL Server 2017 is back** (`v2017.1.0`), built to the same schema as `2019` / `2022` (16 tables +
+  7 views, `film_text` populated, `CONTAINS('astronaut')` = 78) and running, like them, as the non-root
+  `mssql` user. Its June retirement was a mistake: the full-text-search package installs fine on its
+  Ubuntu 18.04 base. `sakiladb/sqlserver:2017` on Docker Hub is replaced by the new image (the old one
+  had only 5 views and an empty `film_text`), and `ghcr.io/sakiladb/sqlserver:2017` is published for the
+  first time, cosign-signed with provenance + SBOM attestations. `2019`, `2022` and `latest` are
+  unchanged.
 
 ### 2026-06-30
 

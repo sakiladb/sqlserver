@@ -170,14 +170,13 @@ are the same case: re-running one executes the old workflow.
 
 ### Versions & architecture
 
-- **Published: `2019` and `2022`.** `latest` → `2022`.
-- **SQL Server 2017 builds to the contract again, but is not yet republished.** (Microsoft's extended
-  support for it runs to October 2027.) It will be published by the next `v2017.*` release, to Docker Hub
-  and GHCR like the others; `latest` is unaffected (2017 ≠ `LATEST_VERSION`). Until then the
-  `sakiladb/sqlserver:2017` image on Docker Hub (Docker Hub only, not on GHCR) is the **old,
-  off-contract** one: 16 tables but only 5 views (no `actor_info`, no `nicer_but_slower_film_list`) and
-  an empty `film_text`. Don't treat it as a family-conformant image until it is republished; when it is,
-  update the README "Available versions" table and drop these caveats.
+- **Published: `2017`, `2019` and `2022`.** `latest` → `2022`.
+- **SQL Server 2017** was republished as `v2017.1.0` (2026-11-28) and is family-conformant, on Docker Hub
+  and GHCR like the others. (Microsoft's extended support for it runs to October 2027.) History: it was
+  retired in June 2026 on a wrong diagnosis (see the build note under
+  [Full-text search](#full-text-search)); until `v2017.1.0` the Docker Hub `:2017` was an old
+  off-contract image (16 tables but only 5 views, empty `film_text`) from the `v2017.0.x` tags, which
+  predate this workflow. Never re-run or re-tag those.
 - **amd64-only.** Microsoft's SQL Server base images are not published for arm64, so the workflow builds
   `linux/amd64` only. (Do **not** blind-copy postgres's multi-arch.)
 
