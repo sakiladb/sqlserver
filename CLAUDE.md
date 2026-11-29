@@ -111,6 +111,11 @@ build-only smoke tests, **including a manual run against a tag ref**, which woul
 comes from the tag and the input is ignored; on a build-only run it is the `mssql_version` input if given,
 else the tag's year (if run against one), else `LATEST_VERSION`.
 
+The README is the one thing published outside a release:
+`.github/workflows/dockerhub-description.yml` syncs `README.md` to the Docker Hub description
+whenever it changes on `master` (or on a manual run from `master`), so a README fix doesn't wait for
+the next release. It publishes only the description, never an image.
+
 ### The `latest` tag
 
 `latest` must always point at the newest year. The workflow never auto-assigns it (`flavor:
