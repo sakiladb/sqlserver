@@ -93,6 +93,7 @@ Each SQL Server version is published as its own image tag. `latest` tracks the n
 |-----------:|------------------|--------------|--------------------------------------|----------------------------------------------|
 |       2022 | `v2022.0.4`      | `amd64`      | [`sakiladb/sqlserver:2022`](https://hub.docker.com/r/sakiladb/sqlserver), [`:latest`](https://hub.docker.com/r/sakiladb/sqlserver) | [`ghcr.io/sakiladb/sqlserver:2022`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver), [`:latest`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver) |
 |       2019 | `v2019.0.6`      | `amd64`      | [`sakiladb/sqlserver:2019`](https://hub.docker.com/r/sakiladb/sqlserver)            | [`ghcr.io/sakiladb/sqlserver:2019`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver)            |
+|       2017 | retired          | `amd64`      | `sakiladb/sqlserver:2017` (not maintained, off-contract: see below) | not published |
 
 **sakiladb Release** is the git tag the current image was built from (see
 [releases](https://github.com/sakiladb/sqlserver/releases)). Its version is `v{YEAR}.{MINOR}.{PATCH}`:
@@ -105,9 +106,12 @@ with [cosign](https://github.com/sigstore/cosign). Each image also carries
 [SLSA build provenance](https://slsa.dev/) and an SPDX [SBOM](https://spdx.dev/) attestation
 (verify with `gh attestation verify`).
 
-> **SQL Server 2017** (`:2017`) is retired: its newest base image is on EOL Ubuntu 18.04, which can no
-> longer install the full-text-search package, so it cannot reach full-text parity with the family. The
-> older `:2017` image remains pullable via its immutable `v2017.0.x` tags.
+> **SQL Server 2017** (`:2017`) is retired and no longer built: its newest base image is on EOL Ubuntu
+> 18.04, which can no longer install the full-text-search package, so it cannot reach full-text parity
+> with the family. The old `sakiladb/sqlserver:2017` image is still pullable from Docker Hub only (it is
+> not on GHCR), but it **does not meet the family schema**: it has the 16 tables but only 5
+> of the 7 views (no `actor_info` or `nicer_but_slower_film_list`), and `film_text` is empty. Use `2019`
+> or `2022` instead.
 
 ## Releasing a new version
 
