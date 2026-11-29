@@ -70,8 +70,13 @@ sets per build:
 > SQL files **must be concatenated into one script** (`build-sakila.sh`) — the schema's `USE sakila`
 > carries through to the data + full-text steps. Run as separate `sqlcmd` sessions they default to
 > `master` and silently load nothing. `sqlcmd` also does **not** fail on SQL errors unless given `-b`, so
-> `build-sakila.sh` uses `-b` and asserts `film_text` = 1000 rows before backing up (a green build with
-> an empty database is otherwise possible).
+> `build-sakila.sh` uses `-b` (a green build with an empty database is otherwise possible).
+
+> **Build-time contract assert.** After the load and before the backup, `build-sakila.sh` queries the
+> database and fails the build unless `sakila` has exactly **16 tables + 7 views**
+> (`INFORMATION_SCHEMA.TABLES`), `actor` = 200 rows and `film_text` = 1000 rows. It also fails if the
+> full-text index doesn't finish populating or `sakila.bak` isn't written. The check runs in the
+> `builder` stage, so it covers every build (the workflow builds `linux/amd64` only).
 
 ### Full-text search
 
