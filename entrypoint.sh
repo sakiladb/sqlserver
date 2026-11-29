@@ -2,6 +2,7 @@
 # wait until the server is available).
 ./restore-from-bak.sh &
 
-# This is the main process
+# This is the main process. exec it, so that it replaces this shell and
+# receives the SIGTERM that signal-listener.sh forwards.
 echo "Starting database..."
-/opt/mssql/bin/sqlservr
+exec /opt/mssql/bin/sqlservr

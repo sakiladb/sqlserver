@@ -121,6 +121,23 @@ credentials are hardcoded (the final stage does not carry the build `MSSQL_*` en
 > **Family convention:** every `sakiladb` image declares a `HEALTHCHECK` using its engine's native probe.
 > The probe differs per engine; the readiness *contract* (`healthy` = ready to serve) is uniform.
 
+### Shutdown (`signal-listener.sh`)
+
+The image entrypoint is `signal-listener.sh`, which runs `entrypoint.sh` (background restore, then
+`exec sqlservr`) and handles `SIGINT`/`SIGTERM` (`Ctrl+C` / `docker stop`) in one of two ways:
+
+- **Once ready** (the restored `sakila` database answers the `sakila` user, as for the `HEALTHCHECK`): it
+  forwards `SIGTERM` to `sqlservr`, which shuts down cleanly, and exits with `sqlservr`'s own status (`0`
+  for a stop; a crash is never reported as `0`).
+- **Before that**: it ends the container at once, with status `0` and no shutdown. `sqlservr` ignores or
+  mishandles a `SIGTERM` during startup, and there is nothing to lose (the data is restored from the
+  image on every start).
+
+2022 shuts down in under a second. 2017 and 2019 can't finish a shutdown until about 16s after start (the
+engine waits on its .NET runtime), so a stop in the first seconds after they become ready takes up to
+~10s, close to `docker stop`'s default 10s grace period (`SIGKILL`, exit `137`); later stops take under
+2s. Use `docker stop -t 30` if a stop that soon after start must exit `0`.
+
 ## How releases work
 
 *(Shared across the `sakiladb` family — see [`sakiladb/postgres`](https://github.com/sakiladb/postgres)'s
