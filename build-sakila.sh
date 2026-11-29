@@ -9,7 +9,7 @@ set -euo pipefail
 PW="${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD must be set}"
 # -b makes sqlcmd exit non-zero on any SQL error (off by default), so a failed
 # load fails the build instead of silently producing an empty .bak.
-SQLCMD=(/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$PW" -C -b)
+SQLCMD=(sakila-sqlcmd -S localhost -U sa -P "$PW" -b)
 
 echo "Starting SQL Server engine (build-time)..."
 /opt/mssql/bin/sqlservr &

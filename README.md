@@ -93,25 +93,25 @@ Each SQL Server version is published as its own image tag. `latest` tracks the n
 |-----------:|------------------|--------------|--------------------------------------|----------------------------------------------|
 |       2022 | `v2022.0.4`      | `amd64`      | [`sakiladb/sqlserver:2022`](https://hub.docker.com/r/sakiladb/sqlserver), [`:latest`](https://hub.docker.com/r/sakiladb/sqlserver) | [`ghcr.io/sakiladb/sqlserver:2022`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver), [`:latest`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver) |
 |       2019 | `v2019.0.6`      | `amd64`      | [`sakiladb/sqlserver:2019`](https://hub.docker.com/r/sakiladb/sqlserver)            | [`ghcr.io/sakiladb/sqlserver:2019`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver)            |
-|       2017 | retired          | `amd64`      | `sakiladb/sqlserver:2017` (not maintained, off-contract: see below) | not published |
+|       2017 | not yet released | `amd64`      | `sakiladb/sqlserver:2017` (currently the old, off-contract image: see below) | not published yet |
 
 **sakiladb Release** is the git tag the current image was built from (see
 [releases](https://github.com/sakiladb/sqlserver/releases)). Its version is `v{YEAR}.{MINOR}.{PATCH}`:
 the **year** tracks the SQL Server version, while **minor**/**patch** track sakiladb's own revisions.
 
-SQL Server base images are **amd64-only**, so these images are `amd64`-only. Every version is published to
+SQL Server base images are **amd64-only**, so these images are `amd64`-only. Every released version is published to
 both [Docker Hub](https://hub.docker.com/r/sakiladb/sqlserver) and
 [GitHub Container Registry](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver), and signed
 with [cosign](https://github.com/sigstore/cosign). Each image also carries
 [SLSA build provenance](https://slsa.dev/) and an SPDX [SBOM](https://spdx.dev/) attestation
 (verify with `gh attestation verify`).
 
-> **SQL Server 2017** (`:2017`) is retired and no longer built: its newest base image is on EOL Ubuntu
-> 18.04, which can no longer install the full-text-search package, so it cannot reach full-text parity
-> with the family. The old `sakiladb/sqlserver:2017` image is still pullable from Docker Hub only (it is
-> not on GHCR), but it **does not meet the family schema**: it has the 16 tables but only 5
-> of the 7 views (no `actor_info` or `nicer_but_slower_film_list`), and `film_text` is empty. Use `2019`
-> or `2022` instead.
+> **SQL Server 2017** (`:2017`) builds again to the family schema (16 tables + 7 views, with working
+> full-text search), but **has not been republished yet**: that happens with the next `v2017.*` release.
+> Until then, the `sakiladb/sqlserver:2017` image on Docker Hub (Docker Hub only: it is not on GHCR) is
+> still the old one, which **does not meet the family schema**: it has the 16 tables but only 5 of the 7
+> views (no `actor_info` or `nicer_but_slower_film_list`), and `film_text` is empty. Use `2019` or `2022`
+> for now.
 
 ## Releasing a new version
 
@@ -120,6 +120,14 @@ Server version — the version is derived from the tag, so there are no per-vers
 [CLAUDE.md](./CLAUDE.md) for the full, repeatable procedure.
 
 ## Changelog
+
+### 2026-11-28
+
+- **SQL Server 2017 builds again**, to the same schema as `2019` / `2022` (16 tables + 7 views,
+  `film_text` populated, `CONTAINS('astronaut')` = 78) and running, like them, as the non-root `mssql`
+  user. Its June retirement was a mistake: the full-text-search package installs fine on its Ubuntu
+  18.04 base. Not yet republished: `sakiladb/sqlserver:2017` remains the old image until the next
+  `v2017.*` release. `2019` and `2022` are unchanged.
 
 ### 2026-06-30
 
@@ -150,7 +158,8 @@ Server version — the version is derived from the tag, so there are no per-vers
 - **Tag-driven, multi-registry build.** Version derived from the git tag, data + full-text index
   generated at build time, mirrored to GitHub Container Registry, cosign-signed, with a Docker
   `HEALTHCHECK`. `latest` now tracks **2022**.
-- **SQL Server 2017 retired** (its EOL Ubuntu 18.04 base cannot install full-text search).
+- **SQL Server 2017 retired** (its EOL Ubuntu 18.04 base was thought unable to install full-text
+  search; that proved wrong, see 2026-11-28).
 
 ## License
 
