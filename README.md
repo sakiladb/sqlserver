@@ -91,9 +91,9 @@ Each SQL Server version is published as its own image tag. `latest` tracks the n
 
 | SQL Server | sakiladb Release | Architecture | Docker Hub                           | GitHub Container Registry                    |
 |-----------:|------------------|--------------|--------------------------------------|----------------------------------------------|
-|       2022 | `v2022.0.4`      | `amd64`      | [`sakiladb/sqlserver:2022`](https://hub.docker.com/r/sakiladb/sqlserver), [`:latest`](https://hub.docker.com/r/sakiladb/sqlserver) | [`ghcr.io/sakiladb/sqlserver:2022`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver), [`:latest`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver) |
-|       2019 | `v2019.0.6`      | `amd64`      | [`sakiladb/sqlserver:2019`](https://hub.docker.com/r/sakiladb/sqlserver)            | [`ghcr.io/sakiladb/sqlserver:2019`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver)            |
-|       2017 | `v2017.1.0`      | `amd64`      | [`sakiladb/sqlserver:2017`](https://hub.docker.com/r/sakiladb/sqlserver)            | [`ghcr.io/sakiladb/sqlserver:2017`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver)            |
+|       2022 | `v2022.0.5`      | `amd64`      | [`sakiladb/sqlserver:2022`](https://hub.docker.com/r/sakiladb/sqlserver), [`:latest`](https://hub.docker.com/r/sakiladb/sqlserver) | [`ghcr.io/sakiladb/sqlserver:2022`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver), [`:latest`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver) |
+|       2019 | `v2019.0.7`      | `amd64`      | [`sakiladb/sqlserver:2019`](https://hub.docker.com/r/sakiladb/sqlserver)            | [`ghcr.io/sakiladb/sqlserver:2019`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver)            |
+|       2017 | `v2017.1.1`      | `amd64`      | [`sakiladb/sqlserver:2017`](https://hub.docker.com/r/sakiladb/sqlserver)            | [`ghcr.io/sakiladb/sqlserver:2017`](https://github.com/sakiladb/sqlserver/pkgs/container/sqlserver)            |
 
 **sakiladb Release** is the git tag the current image was built from (see
 [releases](https://github.com/sakiladb/sqlserver/releases)). Its version is `v{YEAR}.{MINOR}.{PATCH}`:
@@ -117,6 +117,19 @@ Server version — the version is derived from the tag, so there are no per-vers
 [CLAUDE.md](./CLAUDE.md) for the full, repeatable procedure.
 
 ## Changelog
+
+### 2026-11-29
+
+- **`docker stop` now shuts SQL Server down cleanly and exits `0`** (`v2022.0.5`, `v2019.0.7`,
+  `v2017.1.1`). The stop signal used to never reach `sqlservr`, which was simply killed with the
+  container, and the exit status was sometimes `143`. Now, once the container is `healthy`, `docker stop`
+  (or `Ctrl+C`) is a clean SQL Server shutdown; before that the container just ends at once, also with
+  status `0` (there is nothing to save: the database is restored from the image on every start). On
+  `2017` and `2019` a stop in the first few seconds after `healthy` can take up to ~10s: use
+  `docker stop -t 30` if it must exit `0` that soon after start.
+- **Every build is checked against the Sakila contract**: the build fails unless the baked database
+  has 16 tables + 7 views, 200 actors and 1000 `film_text` rows. The Sakila dataset and schema are
+  unchanged.
 
 ### 2026-11-28
 
