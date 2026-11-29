@@ -141,9 +141,12 @@ are the same case: re-running one executes the old workflow.
 ### Versions & architecture
 
 - **Published: `2019` and `2022`.** `latest` → `2022`.
-- **SQL Server 2017 is retired.** Its newest base image is on **EOL Ubuntu 18.04**, whose `apt` can no
-  longer install `mssql-server-fts` — so it cannot reach full-text parity. The immutable `v2017.0.x` tags
-  preserve the old (pre-full-text) image.
+- **SQL Server 2017 is retired** and no longer built. Its newest base image is on **EOL Ubuntu 18.04**,
+  whose `apt` can no longer install `mssql-server-fts`, so it cannot reach full-text parity. The old
+  `sakiladb/sqlserver:2017` image was deliberately left on Docker Hub (Docker Hub only, not on GHCR)
+  and is **off-contract**: 16 tables but only 5 views (no `actor_info`, no `nicer_but_slower_film_list`)
+  and an empty `film_text`. It is documented in the README rather than deleted; don't treat it as a
+  family-conformant image.
 - **amd64-only.** Microsoft's SQL Server base images are not published for arm64, so the workflow builds
   `linux/amd64` only. (Do **not** blind-copy postgres's multi-arch.)
 
