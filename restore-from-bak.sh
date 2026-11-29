@@ -6,7 +6,7 @@
 set +e
 
 sleep 2
-SQLCMD="/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P p_ssW0rd -C"
+SQLCMD="sakila-sqlcmd -S localhost -U sa -P p_ssW0rd"
 
 for _ in $(seq 1 60); do
   $SQLCMD -l 2 -Q "RESTORE DATABASE [sakila] FROM DISK=N'/sakila/sakila.bak' WITH REPLACE"

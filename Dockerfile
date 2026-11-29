@@ -9,8 +9,8 @@
 # MSSQL_YEAR is the matching product year (2019, 2022) used to select the
 # full-text package repo. The CI release workflow overrides both per release,
 # deriving them from the git tag (v2019.0.0 -> 2019). Defaults = newest, for
-# convenient local `docker build` (note: requires a native amd64 host —
-# mssql-server-fts cannot be installed on older bases under emulation).
+# convenient local `docker build` (note: requires a native amd64 host — SQL
+# Server does not build reliably under emulation, e.g. on an arm64 Mac).
 ARG MSSQL_VERSION=2022-latest
 ARG MSSQL_YEAR=2022
 
@@ -24,8 +24,11 @@ ENV MSSQL_SA_PASSWORD=p_ssW0rd
 ENV MSSQL_PID=Developer
 
 USER root
-COPY install-fts.sh /usr/local/bin/install-fts.sh
-RUN chmod +x /usr/local/bin/install-fts.sh && install-fts.sh "${MSSQL_YEAR}"
+COPY install-fts.sh ensure-mssql-user.sh /usr/local/bin/
+COPY sakila-sqlcmd.sh /usr/local/bin/sakila-sqlcmd
+RUN chmod +x /usr/local/bin/install-fts.sh /usr/local/bin/ensure-mssql-user.sh \
+      /usr/local/bin/sakila-sqlcmd \
+    && ensure-mssql-user.sh && install-fts.sh "${MSSQL_YEAR}"
 COPY 1-sql-server-sakila-schema.sql \
      2-sql-server-sakila-insert-data.sql \
      4-sql-server-sakila-fulltext.sql /sql/
@@ -33,6 +36,7 @@ COPY build-sakila.sh /usr/local/bin/build-sakila.sh
 RUN chmod +x /usr/local/bin/build-sakila.sh && chmod -R a+rX /sql
 
 # Run the data load as the engine's own user (mssql), which owns the data dir.
+# The 2019+ bases ship that account; on 2017 ensure-mssql-user.sh created it.
 USER mssql
 RUN build-sakila.sh
 
@@ -46,8 +50,11 @@ ENV MSSQL_SA_PASSWORD=p_ssW0rd
 ENV MSSQL_PID=Developer
 
 USER root
-COPY install-fts.sh /usr/local/bin/install-fts.sh
-RUN chmod +x /usr/local/bin/install-fts.sh && install-fts.sh "${MSSQL_YEAR}"
+COPY install-fts.sh ensure-mssql-user.sh /usr/local/bin/
+COPY sakila-sqlcmd.sh /usr/local/bin/sakila-sqlcmd
+RUN chmod +x /usr/local/bin/install-fts.sh /usr/local/bin/ensure-mssql-user.sh \
+      /usr/local/bin/sakila-sqlcmd \
+    && ensure-mssql-user.sh && install-fts.sh "${MSSQL_YEAR}"
 
 WORKDIR /sakila
 COPY --from=builder /var/opt/mssql/sakila.bak /sakila/sakila.bak

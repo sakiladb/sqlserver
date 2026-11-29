@@ -54,10 +54,25 @@ shipped as a native **backup** that is **generated at build time** and **restore
 tag, e.g. `2019-latest`) and `ARG MSSQL_YEAR` (the product year, e.g. `2019`), which the release workflow
 sets per build:
 
-1. **`builder` stage** — installs full-text search (`install-fts.sh`), then `build-sakila.sh` starts the
-   engine, loads the schema + data + full-text index, and dumps `/var/opt/mssql/sakila.bak`.
-2. **final stage** — installs full-text search again (the runtime engine needs it to serve the restored
-   index), copies the baked `sakila.bak`, and restores it at start via `restore-from-bak.sh`.
+1. **`builder` stage** — makes sure the `mssql` OS user exists (`ensure-mssql-user.sh`), installs
+   full-text search (`install-fts.sh`), then `build-sakila.sh` starts the engine, loads the schema + data
+   + full-text index, and dumps `/var/opt/mssql/sakila.bak`.
+2. **final stage** — the same user + full-text setup again (the runtime engine needs full-text to serve
+   the restored index), copies the baked `sakila.bak`, and restores it at start via `restore-from-bak.sh`.
+
+The same `Dockerfile` and scripts build every version; the two places the base images differ are handled
+by one small script each:
+
+- **OS user (`ensure-mssql-user.sh`).** Every version runs SQL Server as the non-root **`mssql`** user
+  (`USER mssql` in both stages). The 2019+ base images ship that account (uid `10001`) and the script is a
+  no-op there. The **2017** base image runs as root and has no `mssql` account and no `/var/opt/mssql`,
+  so the script creates them as the 2019 image has them: uid `10001`, primary group `root`, data dir
+  `root:root 0770` (Microsoft's documented recipe for non-root 2017 containers). Without it the build fails at
+  `USER mssql` with `unable to find user mssql`.
+- **`sqlcmd` (`sakila-sqlcmd.sh`, installed as `/usr/local/bin/sakila-sqlcmd`).** 2019+ ship
+  `/opt/mssql-tools18/bin/sqlcmd` (ODBC 18), 2017 ships only `/opt/mssql-tools/bin/sqlcmd` (ODBC 17).
+  The wrapper execs whichever exists, always with `-C` (required by tools18, accepted by the older
+  tools). **Every script calls `sakila-sqlcmd`; never hardcode a tools path.**
 
 | File | Role |
 |------|------|
@@ -84,6 +99,16 @@ sets per build:
 **version-specific `mssql-server-<year>` product repo** and pulls the `mssql-server` deb at the matching
 version (`install-fts.sh` adds the repo and installs it, in both stages). The full-text catalog/index are
 created at build time so they ship inside `sakila.bak`.
+
+The fts package is **not version-pinned**: `install-fts.sh` takes the repo's newest, which has matched
+the engine build in the `<year>-latest` base image on every version (for 2017: both `14.0.3570.2`, on
+Ubuntu 18.04). If they ever drift apart and full-text breaks, pin it to the base image's
+`com.microsoft.version` label (`apt-get download mssql-server-fts=<version>`).
+
+> **Build on a native amd64 host.** SQL Server does not build reliably under emulation (e.g. Docker on an
+> arm64 Mac): 2017 was wrongly retired in June 2026 on the belief that its Ubuntu 18.04 base "can no
+> longer install" `mssql-server-fts`, when the failure was most likely emulation. On GitHub's amd64
+> runners it installs fine. Verify builds with a manual workflow run, not locally on arm64.
 
 ### Readiness (HEALTHCHECK)
 
@@ -146,12 +171,13 @@ are the same case: re-running one executes the old workflow.
 ### Versions & architecture
 
 - **Published: `2019` and `2022`.** `latest` → `2022`.
-- **SQL Server 2017 is retired** and no longer built. Its newest base image is on **EOL Ubuntu 18.04**,
-  whose `apt` can no longer install `mssql-server-fts`, so it cannot reach full-text parity. The old
-  `sakiladb/sqlserver:2017` image was deliberately left on Docker Hub (Docker Hub only, not on GHCR)
-  and is **off-contract**: 16 tables but only 5 views (no `actor_info`, no `nicer_but_slower_film_list`)
-  and an empty `film_text`. It is documented in the README rather than deleted; don't treat it as a
-  family-conformant image.
+- **SQL Server 2017 builds to the contract again, but is not yet republished.** (Microsoft's extended
+  support for it runs to October 2027.) It will be published by the next `v2017.*` release, to Docker Hub
+  and GHCR like the others; `latest` is unaffected (2017 ≠ `LATEST_VERSION`). Until then the
+  `sakiladb/sqlserver:2017` image on Docker Hub (Docker Hub only, not on GHCR) is the **old,
+  off-contract** one: 16 tables but only 5 views (no `actor_info`, no `nicer_but_slower_film_list`) and
+  an empty `film_text`. Don't treat it as a family-conformant image until it is republished; when it is,
+  update the README "Available versions" table and drop these caveats.
 - **amd64-only.** Microsoft's SQL Server base images are not published for arm64, so the workflow builds
   `linux/amd64` only. (Do **not** blind-copy postgres's multi-arch.)
 
@@ -162,6 +188,7 @@ git switch master && git pull                 # always tag master HEAD (see "The
 git tag -l 'v2022.*'                          # find the next unused patch
 git tag v2022.0.0 && git push origin v2022.0.0   # builds & publishes `2022` (+ `latest`, since 2022 == LATEST_VERSION)
 git tag v2019.0.3 && git push origin v2019.0.3   # builds & publishes `2019` (`latest` untouched)
+git tag v2017.1.0 && git push origin v2017.1.0   # builds & publishes `2017` (`latest` untouched)
 ```
 
 Push tags **one at a time** (pushing several in one `git push` suppresses the per-tag workflow events).
@@ -173,7 +200,7 @@ After releasing: pull the image, confirm the schema (16 tables + 7 views, `film_
 ## Conventions
 
 - **Credentials:** database / user / password = `sakila` / `sakila` / `p_ssW0rd`.
-- **Tags:** Docker tag is the year (`2019`, `2022`); `latest` on the newest. Git tags are
+- **Tags:** Docker tag is the year (`2017`, `2019`, `2022`); `latest` on the newest. Git tags are
   `v{YEAR}.{MINOR}.{PATCH}` — the year tracks the SQL Server version, minor/patch track sakiladb's own
   revisions (in practice only the patch moves: `v2019.0.2` → `v2019.0.3`).
 - **No AI attribution** in commits, tags, PRs, or any other content.

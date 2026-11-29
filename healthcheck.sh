@@ -6,5 +6,5 @@
 #
 # The sakila login/password are hardcoded (the family readiness convention);
 # they are created by 3-sql-server-sakila-user.sql after the restore.
-/opt/mssql-tools18/bin/sqlcmd -S localhost -U sakila -P p_ssW0rd -C -d sakila -l 3 \
+sakila-sqlcmd -S localhost -U sakila -P p_ssW0rd -d sakila -l 3 \
   -Q "SELECT 1" >/dev/null 2>&1 || exit 1
