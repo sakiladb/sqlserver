@@ -147,6 +147,13 @@ Server version" step derives it (`v2022.0.0` → `2022`), passes it as `MSSQL_VE
 args, and the `Dockerfile` builds the matching base. Images push to **both Docker Hub and GHCR** and are
 **cosign-signed**.
 
+A release also **creates the GitHub Release** for its tag: a separate `release` job (the only job
+with `contents: write`) runs after the build job succeeds. The body names the published image tags,
+the digest and the SQL Server version, followed by GitHub's generated notes. It gets the "Latest"
+badge only when the image got the `latest` tag (`is_latest`), and passes `--latest=false` otherwise.
+A re-run updates the existing Release instead of failing. If the job fails the run goes red, but the
+image is already published: re-run the failed job.
+
 ### The publish gate (`IS_RELEASE`)
 
 There is **one release predicate, `IS_RELEASE`**: true only for a *push* of a `v*.*.*` tag
