@@ -115,6 +115,8 @@ with [cosign](https://github.com/sigstore/cosign). Each image also carries
 Maintainers: releases are tag-driven. Pushing a semver tag `vYEAR.0.x` builds and publishes that SQL
 Server version — the version is derived from the tag, so there are no per-version branches. See
 [CLAUDE.md](./CLAUDE.md) for the full, repeatable procedure.
+Each release also creates its [GitHub Release](https://github.com/sakiladb/sqlserver/releases)
+automatically.
 
 ## Changelog
 
